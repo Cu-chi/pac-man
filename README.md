@@ -83,14 +83,14 @@ Press `Escape` during a game to open the pause menu. The cheats stay active betw
 
 ### Packaged build (itch.io)
 
-The game is published on itch.io as a free, unlisted build. The [`release.yml`](./.github/workflows/release.yml) GitHub Actions workflow, started by hand from the *Actions* tab, builds the game with PyInstaller on Linux, Windows and macOS, then uploads each build to its itch.io channel with `butler`.
+The game is published on itch.io as a free, unlisted build. Each build is made with `make package` (PyInstaller, using [`pac-man.spec`](./pac-man.spec) at the root of the repository) on Linux, Windows and macOS, then uploaded to its itch.io channel.
 
 In the packaged build, the game reads `config.json` and writes `highscores.json` next to the executable. Controls and options are also explained in [`HOW_TO_PLAY.txt`](./packaging/HOW_TO_PLAY.txt).
 
 ## Configuration
 
 **Comment Support**: You can annotate your configuration file using `#` at the beginning of any line to add notes or temporarily disable lines.  
-**Automatic Recovery**: If a key is missing, misspelled, or set to an invalid value (e.g., negative lives or an extreme speed), the game will not crash. Instead, it logs a warning: an out-of-range value is clamped to its minimum or maximum, any other invalid value falls back to its default. Unknown keys are ignored.  
+**Automatic Recovery**: If a key is missing, misspelled, or set to an invalid value (e.g., negative lives or an extreme speed), the game will not crash. Instead, it logs a warning: an out-of-range value is clamped to its minimum or maximum, any other invalid value falls back to its default. `seed` and `level_max_time` must be strictly greater than `0`: a value of `0` or less falls back to the default. Unknown keys are ignored.  
 **Levels**: A game always has 10 levels, all using the `width` and `height` of the configuration file.  
 
 ### Global Settings
@@ -98,8 +98,8 @@ In the packaged build, the game reads `config.json` and writes `highscores.json`
 | Setting | Type | Default | Allowed Range | Description |
 | :--- | :---: | :---: | :---: | :--- |
 | `highscore_filename` | Text | `"highscores.json"` | Valid filename | Name of the file where the top 10 scores are saved. |
-| `lives` | Whole number | `3` | At least `1` | Number of lives the player starts with. |
-| `level_max_time` | Whole number | `300` | At least `1` | Time limit to finish each level (in seconds). |
+| `lives` | Whole number | `3` | `1` to `100` | Number of lives the player starts with. |
+| `level_max_time` | Whole number | `300` | `1` to `36000` | Time limit to finish each level (in seconds). |
 | `seed` | Whole number | `42` | Greater than `0` | Starting seed for procedural maze generation (Level 1). |
 
 ---
@@ -108,9 +108,9 @@ In the packaged build, the game reads `config.json` and writes `highscores.json`
 
 | Setting | Type | Default | Allowed Range | Description |
 | :--- | :---: | :---: | :---: | :--- |
-| `points_per_pacgum` | Whole number | `10` | 0 or more | Points awarded when eating a standard dot. |
-| `points_per_super_pacgum` | Whole number | `50` | 0 or more | Points awarded when eating a large power pellet. |
-| `points_per_ghost` | Whole number | `200` | 0 or more | Points awarded when eating a vulnerable (blue) ghost. |
+| `points_per_pacgum` | Whole number | `10` | `0` to `100000` | Points awarded when eating a standard dot. |
+| `points_per_super_pacgum` | Whole number | `50` | `0` to `100000` | Points awarded when eating a large power pellet. |
+| `points_per_ghost` | Whole number | `200` | `0` to `100000` | Points awarded when eating a vulnerable (blue) ghost. |
 
 ---
 
@@ -120,8 +120,8 @@ In the packaged build, the game reads `config.json` and writes `highscores.json`
 | :--- | :---: | :---: | :---: | :--- |
 | `player_speed` | Decimal | `6.0` | `1.0` to `15.0` | Pac-Man's movement speed in tiles per second. |
 | `ghost_speed` | Decimal | `5.0` | `1.0` to `15.0` | Base movement speed of ghosts in tiles per second. |
-| `ghost_scared_timer` | Decimal | `10.0` | At least `3.0` | How long ghosts remain edible after a power pellet (seconds). |
-| `ghost_respawn_timer` | Decimal | `10.0` | At least `3.0` | Delay before an eaten ghost returns to normal chasing (seconds). |
+| `ghost_scared_timer` | Decimal | `10.0` | `3.0` to `60.0` | How long ghosts remain edible after a power pellet (seconds). |
+| `ghost_respawn_timer` | Decimal | `10.0` | `3.0` to `120.0` | Delay before an eaten ghost returns to normal chasing (seconds). |
 | `ghost_scared_multiplier` | Decimal | `0.75` | `0.0` to `2.0` | Speed ratio when ghosts are scared (`0.75` = 25% slower). |
 
 ---
@@ -203,12 +203,11 @@ The generator is instantiated for each level with specific constraints tailored 
 ```python
 maze = MazeGenerator(
     size=(level.width, level.height),
-    perfect=False,
-    seed=config.seed if level_index == 0 else 0
+    seed=config.seed if i == 0 else 0
 )
 ```
 
-* **Non-Perfect Mazes (`perfect=False`)**: Standard perfect mazes contain only a single path between any two points and numerous dead-ends, which would make escaping ghosts impossible.
+* **Non-Perfect Mazes (`perfect=False`)**: `perfect` is not passed, so the package default `perfect=False` is used. Standard perfect mazes contain only a single path between any two points and numerous dead-ends, which would make escaping ghosts impossible.
 * **Seed Management**:
   * **Level 1**: Generated using the fixed `seed` provided in `config.json`. This guarantees deterministic behavior and reproducible evaluation during defense.
   * **Subsequent Levels (2 to 10+)**: Generated with randomized seeds (`seed=0`), ensuring every subsequent level features a unique, procedurally generated layout.
@@ -252,14 +251,14 @@ Once the raw maze is generated, our `LevelsGenerator` adapts the grid into our i
 ## Implementation
 
 * **Language and libraries**: Python 3.13, `pygame` for the window, `pydantic` for the validation of the configuration and highscores, and the assigned `mazegenerator` package for the mazes.
-* **MLX-like graphics**: The subject only allows functions that exist in the MLX. All `pygame` calls are isolated in `ui/canvas.py`, which exposes MLX-style functions: `clear`, `draw_rect` (pixel by pixel), `draw_text`, `draw_image`, `present`, `key_hook`, `loop_hook`, `loop`. The rest of the game never imports `pygame`. Frames are drawn on an off-screen buffer, then shown on the window at once.
+* **MLX-like graphics**: The subject only allows functions that exist in the MLX. All `pygame` calls are isolated in `ui/canvas.py`, which exposes MLX-style functions: `clear`, `draw_rect` (pixel by pixel), `draw_text`, `draw_image`, `present`, `key_hook`, `loop_hook`, `loop`. The rest of the game never imports `pygame`. Frames are drawn on an off-screen buffer, then shown on the window at once. `draw_text` takes a font size: it groups two MLX calls, `mlx_set_font` (the X11 font name includes its size) then `mlx_string_put`.
 * **Game loop**: `Canvas.loop` runs at 60 FPS. Each frame, it sends the key events to `App.on_key` and the elapsed time (`dt`) to `App.on_frame`, which updates the game and draws the active screen.
 * **Grid movement**: Entities move tile by tile. Each controller adds `dt` to a timer and makes a step every `1 / speed` seconds, so speeds are in tiles per second and do not depend on the frame rate. A move is allowed when the wall bit of the direction is not set in the current tile.
 * **Player**: The last direction pressed is buffered and applied as soon as the corridor allows it, so turns are easy to take.
 * **Ghosts**: Each ghost uses a BFS on the maze to find the first direction toward its target, and never turns back unless it is stuck. The target depends on its state:
   * `CHASE`: the player's position.
   * `SCARED`: the opposite position of the player in the maze, at a slower speed (`ghost_scared_multiplier`).
-  * `EATEN`: its spawn corner, 50% faster. It chases again after `ghost_respawn_timer` seconds.
+  * `EATEN`: its spawn corner, at a speed equal to the maze width (in tiles per second), so it gets back quickly. It chases again after `ghost_respawn_timer` seconds.
 * **Collisions**: A ghost touches Pac-Man when they end on the same tile, or when they swap tiles during the same frame (they crossed each other).
 * **Game rules**: `GameController` handles pacgums, scores, lives, the level timer (the game is over when it reaches 0), level progression and victory. Score and lives are kept between levels.
 * **Error handling**: The configuration and highscores are validated with `pydantic`, file errors are caught, and `main` catches any remaining error to print a clear message instead of a traceback.
@@ -349,7 +348,8 @@ https://pydantic.dev/docs/validation/dev/concepts/validators/
 https://pydantic.dev/docs/validation/dev/concepts/json/  
 https://stackoverflow.com/questions/77248283/using-with-open-why-does-rb-for-reading-json-work-but-wb-for-writing-to-a-j  
 https://www.pygame.org/docs/  
-https://harmonyintl.github.io/42-mlx-docs/  
+https://harm-smits.github.io/42docs/libs/minilibx  
+https://github.com/42Paris/minilibx-linux  
 https://en.wikipedia.org/wiki/Breadth-first_search  
 https://gameinternals.com/understanding-pac-man-ghost-behavior  
 https://pyinstaller.org/en/stable/spec-files.html  
