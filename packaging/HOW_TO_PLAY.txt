@@ -11,7 +11,7 @@ LAUNCH
 CONTROLS
   Arrow keys     Move Pac-Man / navigate menus
   Enter          Confirm
-  Escape         Pause / resume (main menu: quit)
+  Escape         Pause / resume, back from a sub-menu 
   Space          Next level, once a level is completed
   Backspace      Erase a letter when typing your name
 
