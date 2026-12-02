@@ -1,9 +1,10 @@
 """Highscore models, saved to and loaded from a JSON file."""
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, model_validator, ValidationError
 from pathlib import Path
 from typing import Self
 import json
+import sys
 
 
 class Score(BaseModel):
@@ -60,9 +61,11 @@ class Highscores(BaseModel):
             scores = highscores.get("score", [])
             if not isinstance(scores, list):
                 raise ValueError(f"'{file_path}': 'score' must be a list")
-            for score in scores:
+            for index, score in enumerate(scores):
                 try:
                     validated_scores.append(Score.model_validate(score))
-                except Exception:
-                    pass
+                except ValidationError as e:
+                    print(f"Warning: '{file_path}': ignoring invalid "
+                          f"highscore #{index + 1}: "
+                          f"{e.errors()[0]['msg']}", file=sys.stderr)
         return Highscores(score=validated_scores)
