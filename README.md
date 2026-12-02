@@ -39,7 +39,7 @@ Pac-Man moves through a procedurally generated maze, eats every pacgum to clear 
 
 ```bash
 make install            # uv sync: creates .venv and installs the dependencies
-make run                # python3 pac-man.py src/config.json
+make run                # python3 pac-man.py config.json
 ```
 
 You can also launch the game by hand with any configuration file:
