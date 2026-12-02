@@ -85,19 +85,20 @@ class Configuration(ClampedModel):
 
     highscore_filename: str = Field(default="highscores.json", min_length=1,
                                     pattern=r"\S.*\.json$")
-    height: int = Field(default=10, ge=5, le=MAX_MAZE_HEIGHT)
-    width: int = Field(default=10, ge=5, le=MAX_MAZE_WIDTH)
-    lives: int = Field(default=3, ge=1, le=100)
-    points_per_pacgum: int = Field(default=10, ge=0, le=100000)
-    points_per_super_pacgum: int = Field(default=50, ge=0, le=100000)
-    points_per_ghost: int = Field(default=200, ge=0, le=100000)
-    seed: int = Field(default=42, gt=0)
-    level_max_time: int = Field(default=300, gt=0, le=36000)
+    height: int = Field(default=10, ge=5, le=MAX_MAZE_HEIGHT, strict=True)
+    width: int = Field(default=10, ge=5, le=MAX_MAZE_WIDTH, strict=True)
+    lives: int = Field(default=3, ge=1, le=100, strict=True)
+    points_per_pacgum: int = Field(default=10, ge=0, le=100000, strict=True)
+    points_per_super_pacgum: int = Field(default=50, ge=0, le=100000,
+                                         strict=True)
+    points_per_ghost: int = Field(default=200, ge=0, le=100000, strict=True)
+    seed: int = Field(default=42, gt=0, strict=True)
+    level_max_time: int = Field(default=300, gt=0, le=36000, strict=True)
     player_speed: float = Field(default=6.0, ge=1.0, le=15.0)
     ghost_speed: float = Field(default=5.0, ge=1.0, le=15.0)
     ghost_scared_timer: float = Field(default=10.0, ge=3.0, le=60.0)
     ghost_respawn_timer: float = Field(default=10.0, ge=3.0, le=120.0)
-    ghost_scared_multiplier: float = Field(default=0.75, ge=0.0, le=2.0)
+    ghost_scared_multiplier: float = Field(default=0.75, ge=0.1, le=2.0)
 
     @property
     def levels(self) -> list[LevelConfig]:
