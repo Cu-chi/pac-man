@@ -3,7 +3,7 @@
     "highscore_filename": "highscores.json",
 
     # Gameplay settings
-    "lives": 30,
+    "lives": 3,
     "level_max_time": 180,
     "seed": 42,
 
