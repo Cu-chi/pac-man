@@ -184,9 +184,9 @@ def main() -> None:
         sys.exit(1)
     try:
         config = ConfigLoader(args[0]).load()
-        highscorePath = Path(config.highscore_filename).resolve()
-        configPath = Path(args[0]).resolve()
-        if highscorePath == configPath:
+        highscore_path = Path(config.highscore_filename).resolve()
+        config_path = Path(args[0]).resolve()
+        if highscore_path == config_path:
             print(f"Warning: highscore_filename '{config.highscore_filename}' "
                   "is the configuration file, using "
                   "'highscores.json' instead.", file=sys.stderr)
