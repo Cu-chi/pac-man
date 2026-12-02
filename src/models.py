@@ -94,11 +94,14 @@ class Configuration(ClampedModel):
     points_per_ghost: int = Field(default=200, ge=0, le=100000, strict=True)
     seed: int = Field(default=42, gt=0, strict=True)
     level_max_time: int = Field(default=300, gt=0, le=36000, strict=True)
-    player_speed: float = Field(default=6.0, ge=1.0, le=15.0)
-    ghost_speed: float = Field(default=5.0, ge=1.0, le=15.0)
-    ghost_scared_timer: float = Field(default=10.0, ge=3.0, le=60.0)
-    ghost_respawn_timer: float = Field(default=10.0, ge=3.0, le=120.0)
-    ghost_scared_multiplier: float = Field(default=0.75, ge=0.1, le=2.0)
+    player_speed: float = Field(default=6.0, ge=1.0, le=15.0, strict=True)
+    ghost_speed: float = Field(default=5.0, ge=1.0, le=15.0, strict=True)
+    ghost_scared_timer: float = Field(default=10.0, ge=3.0, le=60.0,
+                                      strict=True)
+    ghost_respawn_timer: float = Field(default=10.0, ge=3.0, le=120.0,
+                                       strict=True)
+    ghost_scared_multiplier: float = Field(default=0.75, ge=0.1, le=2.0,
+                                           strict=True)
 
     @property
     def levels(self) -> list[LevelConfig]:
