@@ -83,7 +83,8 @@ class Configuration(ClampedModel):
     unknown keys are ignored.
     """
 
-    highscore_filename: str = "highscores.json"
+    highscore_filename: str = Field(default="highscores.json", min_length=1,
+                                    pattern=r"\S.*\.json$")
     height: int = Field(default=10, ge=5, le=MAX_MAZE_HEIGHT)
     width: int = Field(default=10, ge=5, le=MAX_MAZE_WIDTH)
     lives: int = Field(default=3, ge=1, le=100)
