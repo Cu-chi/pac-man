@@ -174,6 +174,7 @@ class GameController:
             if ghost.state == GhostState.EATEN:
                 ghost.respawn_timer = max(0.0, ghost.respawn_timer - dt)
                 if ghost.respawn_timer == 0.0:
+                    ghost.position = ghost.spawn
                     ghost.state = GhostState.CHASE
 
     def _check_pacgums(self) -> None:
