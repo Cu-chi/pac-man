@@ -11,7 +11,7 @@ class Score(BaseModel):
     """A single highscore entry."""
 
     username: str = Field(max_length=10, min_length=3)
-    score: int = Field(ge=0)
+    score: int = Field(ge=0, strict=True)
 
     @model_validator(mode="after")
     def check_username(self) -> Self:

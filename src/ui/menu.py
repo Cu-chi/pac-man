@@ -150,7 +150,8 @@ class Menu:
                              canvas.height // 2, OPTION_COLOR, size=28,
                              centered=True)
         for index, (name, score) in enumerate(self.highscore):
-            line = f"{index + 1}. {name}: {score}"
+            line = f"{index + 1}. {name}: {score if score < 1000000
+                                           else "1000000+"}"
             y = start_y + index * line_height + line_height // 2
             canvas.draw_text(line, canvas.width // 2, y, OPTION_COLOR,
                              size=font_size, centered=True)
