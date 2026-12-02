@@ -142,7 +142,7 @@ class Menu:
         line_height = min(50, available // MAX_HIGHSCORE)
         font_size = max(12, int(line_height * 0.56))
         block_height = len(self.highscore) * line_height
-        start_y = title_area + (available - block_height)
+        start_y = title_area + (available - block_height) // 2
         canvas.draw_text("HIGHSCORES", canvas.width // 2, title_area // 2,
                          TITLE_COLOR, size=64, centered=True)
         if not self.highscore:
