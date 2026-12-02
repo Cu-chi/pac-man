@@ -24,7 +24,8 @@ class LevelsGenerator:
         for i, level in enumerate(config.levels):
             maze = MazeGenerator(
                 size=(level.width, level.height),
-                seed=config.seed if i == 0 else 0
+                seed=config.seed if i == 0 else 0,
+                perfect=False
             )
             player_spawn = self.find_player_spawn(level.width, level.height,
                                                   maze.maze)
