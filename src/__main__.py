@@ -184,6 +184,13 @@ def main() -> None:
         sys.exit(1)
     try:
         config = ConfigLoader(args[0]).load()
+        highscorePath = Path(config.highscore_filename).resolve()
+        configPath = Path(args[0]).resolve()
+        if highscorePath == configPath:
+            print(f"Warning: highscore_filename '{config.highscore_filename}' "
+                  "is the configuration file, using "
+                  "'highscores.json' instead.", file=sys.stderr)
+            config.highscore_filename = "highscores.json"
 
         maze_w = config.width
         maze_h = config.height
