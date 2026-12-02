@@ -64,7 +64,8 @@ The program takes **exactly one argument**: a `.json` configuration file. Any er
 
 | Key | Action |
 | :--- | :--- |
-| Arrow keys / WASD / ZQSD | Move Pac-Man, navigate the menus |
+| Arrow keys / WASD / ZQSD | Move Pac-Man |
+| Arrow keys | Navigate the menus |
 | `Enter` | Confirm a menu option, save your name |
 | `Escape` | Pause / resume the game, go back from a sub-menu |
 | `Space` | Go to the next level once a level is completed |
@@ -90,14 +91,14 @@ In the packaged build, the game reads `config.json` and writes `highscores.json`
 ## Configuration
 
 **Comment Support**: You can annotate your configuration file using `#` at the beginning of any line to add notes or temporarily disable lines.  
-**Automatic Recovery**: If a key is missing, misspelled, or set to an invalid value (e.g., negative lives or an extreme speed), the game will not crash. Instead, it logs a warning: an out-of-range value is clamped to its minimum or maximum, any other invalid value falls back to its default. `seed` and `level_max_time` must be strictly greater than `0`: a value of `0` or less falls back to the default. Unknown keys are ignored.  
+**Automatic Recovery**: If a key is missing, misspelled, or set to an invalid value (e.g., negative lives or an extreme speed), the game will not crash. Instead, it logs a warning: an out-of-range value is clamped to its minimum or maximum, any other invalid value falls back to its default. `seed` and `level_max_time` must be strictly greater than `0`: a value of `0` or less falls back to the default. Whole numbers are strict: `4.0`, `"4"` or `true` are invalid and fall back to the default. Unknown keys are ignored.  
 **Levels**: A game always has 10 levels, all using the `width` and `height` of the configuration file.  
 
 ### Global Settings
 
 | Setting | Type | Default | Allowed Range | Description |
 | :--- | :---: | :---: | :---: | :--- |
-| `highscore_filename` | Text | `"highscores.json"` | Valid filename | Name of the file where the top 10 scores are saved. |
+| `highscore_filename` | Text | `"highscores.json"` | Name ending with `.json` | Name of the file where the top 10 scores are saved. Any other value falls back to `highscores.json`. If it points to the configuration file itself, `highscores.json` is used instead. |
 | `lives` | Whole number | `3` | `1` to `100` | Number of lives the player starts with. |
 | `level_max_time` | Whole number | `300` | `1` to `36000` | Time limit to finish each level (in seconds). |
 | `seed` | Whole number | `42` | Greater than `0` | Starting seed for procedural maze generation (Level 1). |
@@ -122,7 +123,7 @@ In the packaged build, the game reads `config.json` and writes `highscores.json`
 | `ghost_speed` | Decimal | `5.0` | `1.0` to `15.0` | Base movement speed of ghosts in tiles per second. |
 | `ghost_scared_timer` | Decimal | `10.0` | `3.0` to `60.0` | How long ghosts remain edible after a power pellet (seconds). |
 | `ghost_respawn_timer` | Decimal | `10.0` | `3.0` to `120.0` | Delay before an eaten ghost returns to normal chasing (seconds). |
-| `ghost_scared_multiplier` | Decimal | `0.75` | `0.0` to `2.0` | Speed ratio when ghosts are scared (`0.75` = 25% slower). |
+| `ghost_scared_multiplier` | Decimal | `0.75` | `0.1` to `2.0` | Speed ratio when ghosts are scared (`0.75` = 25% slower). |
 
 ---
 
@@ -172,9 +173,9 @@ Here is a configuration file showing comments, custom scoring, and tailored leve
 The highscore system displays and keeps only the 10 higher scores. We implemented this way because it's not useful to keep lower scores as it takes space.
 
 * **Storage**: Scores are saved in a JSON file (`highscore_filename` in the configuration, `highscores.json` by default). JSON is easy to read and edit by hand, and `pydantic` already gives us the validation.
-* **Loading**: The file is loaded when the game starts. If it is missing, the list starts empty. Each entry is validated one by one, so a corrupted entry is dropped without losing the other scores, and an unreadable file only logs a warning.
+* **Loading**: The file is loaded when the game starts. If it is missing, the list starts empty. Each entry is validated one by one (a name of 3 to 10 letters, digits and spaces, and a non-negative whole score), so a corrupted entry is dropped with a warning without losing the other scores, and an unreadable file only logs a warning.
 * **Saving**: At the end of a game (win or lose), the player types a name: 3 to 10 characters, letters, digits and spaces only. The score is added, the list is sorted and cut to the best 10, then written to disk.
-* **Display**: The top 10 is shown from *View Highscores* in the main menu.
+* **Display**: The top 10 is shown from *View Highscores* in the main menu. A score of 1,000,000 or more is shown as `1000000+` so the line stays readable.
 
 ```json
 {
@@ -224,7 +225,7 @@ The assigned generator outputs the maze as a 2D integer array (`list[list[int]]`
 | `3` | **8** | West (LEFT) | Wall blocks movement to the left |
 
 * **Corridor Tiles (`value < 15`)**: Tiles with at least one open wall where entities can navigate.
-* **Solid Wall Tiles (`value == 15`)**: Completely enclosed cells ($1 + 2 + 4 + 8 = 15$) representing solid architectural obstacles, such as the outer perimeter and the central "42" logo.
+* **Solid Wall Tiles (`value == 15`)**: Completely enclosed cells ($1 + 2 + 4 + 8 = 15$). These are the cells of the central "42" logo. The outer border is not made of solid tiles: it comes from the wall bits of the edge cells (for example, the top-left corner is `9 = 1 + 8`, with a North and a West wall).
 
 ### Adapter Pipeline (`LevelsGenerator`)
 
@@ -258,7 +259,7 @@ Once the raw maze is generated, our `LevelsGenerator` adapts the grid into our i
 * **Ghosts**: Each ghost uses a BFS on the maze to find the first direction toward its target, and never turns back unless it is stuck. The target depends on its state:
   * `CHASE`: the player's position.
   * `SCARED`: the opposite position of the player in the maze, at a slower speed (`ghost_scared_multiplier`).
-  * `EATEN`: its spawn corner, at a speed equal to the maze width (in tiles per second), so it gets back quickly. It chases again after `ghost_respawn_timer` seconds.
+  * `EATEN`: its spawn corner, at a speed equal to the maze width (in tiles per second), so it gets back quickly. When `ghost_respawn_timer` runs out, it is put back on its corner and chases again.
 * **Collisions**: A ghost touches Pac-Man when they end on the same tile, or when they swap tiles during the same frame (they crossed each other).
 * **Game rules**: `GameController` handles pacgums, scores, lives, the level timer (the game is over when it reaches 0), level progression and victory. Score and lives are kept between levels.
 * **Error handling**: The configuration and highscores are validated with `pydantic`, file errors are caught, and `main` catches any remaining error to print a clear message instead of a traceback.
